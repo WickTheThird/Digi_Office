@@ -1,8 +1,10 @@
-import pygame
-import sys
 import os
+import sys
+
+import pygame
 
 from main_screen import MainScreenUI
+
 
 def main():
     pygame.init()
@@ -12,8 +14,9 @@ def main():
     screen = pygame.display.set_mode((screen_width, screen_height))
     pygame.display.set_caption("Digital Office")
 
-    icon_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
-                            "res", "main_page.png")
+    icon_path = os.path.join(
+        os.path.dirname(os.path.dirname(__file__)), "res", "main_page.png"
+    )
     if os.path.exists(icon_path):
         icon = pygame.image.load(icon_path)
         pygame.display.set_icon(icon)
@@ -37,6 +40,7 @@ def main():
 
     pygame.quit()
     sys.exit()
+
 
 if __name__ == "__main__":
     main()
