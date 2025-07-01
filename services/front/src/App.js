@@ -242,22 +242,46 @@ const AuthForm = () => {
       setSubmitSuccess('');
       
       try {
-        // Replace this with actual API calls to your backend
         const endpoint = isLogin ? '/login' : '/register';
         const payload = isLogin 
           ? { username: formData.username, password: formData.password }
           : { username: formData.username, password: formData.password, name: formData.name };
         
-        // Simulated API call - replace with actual fetch
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        if (isLogin) {
-          setSubmitSuccess('Login successful! Redirecting...');
+        // Real API call to your backend
+        const response = await fetch(`http://localhost:3001${endpoint}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          if (isLogin) {
+            setSubmitSuccess('Login successful! Redirecting...');
+            localStorage.setItem('user', JSON.stringify(data.user));
+          } else {
+            setSubmitSuccess('Account created successfully! You can now log in.');
+            setTimeout(() => {
+              setIsLogin(true);
+              setCurrentStep(0);
+              setFormData({
+                username: '',
+                password: '',
+                name: '',
+                confirmPassword: ''
+              });
+              setSubmitSuccess('');
+            }, 2000);
+          }
         } else {
-          setSubmitSuccess('Account created successfully! You can now log in.');
+          setSubmitError(data.error || 'An error occurred. Please try again.');
         }
       } catch (error) {
-        setSubmitError(error.message || 'An error occurred. Please try again.');
+        setSubmitError('Connection error. Please check if the server is running.');
+        console.error('API Error:', error);
       } finally {
         setIsSubmitting(false);
       }
