@@ -37,9 +37,14 @@ class CharacterSelector:
         self.prev_button_rect = pygame.Rect(x + 10, y + height // 2 - 15, 30, 30)
         self.next_button_rect = pygame.Rect(x + width - 40, y + height // 2 - 15, 30, 30)
 
+
         # Fonts
         self.font = pygame.font.Font(None, 24)
         self.small_font = pygame.font.Font(None, 18)
+
+        # Selection feedback
+        self.selection_message = ""
+        self.selection_message_timer = 0
 
     def _init_tile_system(self):
         """Initialize tile system for character sprites"""
@@ -75,14 +80,23 @@ class CharacterSelector:
     def _prev_character(self):
         """Select previous character"""
         self.selected_index = (self.selected_index - 1) % len(self.character_types)
-        if self.on_character_changed:
-            self.on_character_changed(self.get_selected_character())
 
     def _next_character(self):
         """Select next character"""
         self.selected_index = (self.selected_index + 1) % len(self.character_types)
+
+    def _select_character(self):
+        """Confirm character selection"""
         if self.on_character_changed:
             self.on_character_changed(self.get_selected_character())
+
+        # Show confirmation message
+        character_name = self.character_names.get(
+            self.get_selected_character(),
+            self.get_selected_character()
+        )
+        self.selection_message = f"Selected: {character_name}"
+        self.selection_message_timer = pygame.time.get_ticks() + 2000  # Show for 2 seconds
 
     def draw(self, screen):
         """Draw the character selector"""
@@ -137,6 +151,7 @@ class CharacterSelector:
         next_rect = next_text.get_rect(center=self.next_button_rect.center)
         screen.blit(next_text, next_rect)
 
+
         # Selection indicator
         indicator_text = self.small_font.render(
             f"{self.selected_index + 1}/{len(self.character_types)}",
@@ -146,3 +161,14 @@ class CharacterSelector:
         indicator_rect.centerx = self.x + self.width // 2
         indicator_rect.y = self.y + self.height - 20
         screen.blit(indicator_text, indicator_rect)
+
+        # Show selection confirmation message
+        current_time = pygame.time.get_ticks()
+        if self.selection_message and current_time < self.selection_message_timer:
+            message_text = self.small_font.render(self.selection_message, True, (100, 255, 100))
+            message_rect = message_text.get_rect()
+            message_rect.centerx = self.x + self.width // 2
+            message_rect.y = self.y + self.height + 10
+            screen.blit(message_text, message_rect)
+        elif current_time >= self.selection_message_timer:
+            self.selection_message = ""

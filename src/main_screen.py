@@ -285,22 +285,43 @@ class MainScreenUI:
             font_size=24,
         )
 
+        # Selection confirmation message
+        self.selection_confirmation = Label(
+            self.width // 2 - 150,
+            370,
+            "",
+            text_color=(100, 255, 100),
+            font_size=18,
+        )
+        self.selection_confirmation.visible = False
+        self.selection_timer = 0
+
         # Create character selector (moved higher)
         self.character_selector = CharacterSelector(
             self.width // 2 - 150,
             180,
             300,
             180,
-            on_character_changed=self._on_character_changed
+            on_character_changed=None
         )
 
-        # Set current character from preferences
         current_character = self.preferences.get_character_type()
         self.character_selector.set_selected_character(current_character)
 
+        select_character_button = Button(
+            self.width // 2 - 125,
+            390,
+            250,
+            50,
+            "Select Character",
+            color=(0, 150, 100),
+            hover_color=(0, 180, 120),
+            action=self._select_current_character,
+        )
+
         back_button = Button(
             self.width // 2 - 125,
-            400,
+            450,
             250,
             50,
             "Back",
@@ -312,6 +333,8 @@ class MainScreenUI:
         self.components[ScreenState.SETTINGS] = [
             title_label,
             character_label,
+            self.selection_confirmation,
+            select_character_button,
             back_button,
         ]
 
@@ -363,6 +386,27 @@ class MainScreenUI:
         """Get the currently selected character type"""
         return self.preferences.get_character_type()
 
+    def _select_current_character(self):
+        """Select the currently highlighted character"""
+        if self.character_selector:
+            selected_character = self.character_selector.get_selected_character()
+            self.preferences.set_character_type(selected_character)
+
+            # Show confirmation message
+            character_names = {
+                "boy_brown_red": "Brown Hair (Red Shirt)",
+                "boy_black_glasses": "Glasses (Black Hair)",
+                "boy_brown_dark": "Brown Hair (Dark Shirt)",
+                "girl_red_jacket": "Girl (Red Jacket)",
+                "girl_black_jacket": "Girl (Black Jacket)"
+            }
+            character_name = character_names.get(selected_character, selected_character)
+            self.selection_confirmation.update_text(f"Selected: {character_name}")
+            self.selection_confirmation.visible = True
+            self.selection_timer = pygame.time.get_ticks() + 2000  # Show for 2 seconds
+
+            print(f"Character selected and saved: {selected_character}")
+
     def _change_state(self, new_state):
         self.state = new_state
 
@@ -382,6 +426,15 @@ class MainScreenUI:
 
     def draw(self):
         self.screen.blit(self.background, (0, 0))
+
+        # Handle selection confirmation timer
+        if (self.state == ScreenState.SETTINGS and
+            hasattr(self, 'selection_timer') and
+            self.selection_timer > 0):
+            current_time = pygame.time.get_ticks()
+            if current_time >= self.selection_timer:
+                self.selection_confirmation.visible = False
+                self.selection_timer = 0
 
         for component in self.components[self.state]:
             component.draw(self.screen)
