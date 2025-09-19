@@ -9,6 +9,8 @@ from net.auth import Auth
 from util.button import Button
 from util.label import Label
 from util.text_area import TextArea
+from util.preferences import Preferences
+from util.character_selector import CharacterSelector
 
 
 class ScreenState(Enum):
@@ -24,9 +26,13 @@ class MainScreenUI:
         self.width = screen_width
         self.height = screen_height
         self.auth = Auth()
+        self.preferences = Preferences()
         self.state = (
             ScreenState.LOGIN if not self.auth.has_token() else ScreenState.MAIN_MENU
         )
+
+        # Character selector for settings
+        self.character_selector = None
 
         # Load background
         self.background_path = os.path.join(
@@ -270,13 +276,27 @@ class MainScreenUI:
             font_size=40,
         )
 
-        settings_label = Label(
-            self.width // 2 - 175,
-            200,
-            "Game settings will be configured here",
+        # Character selection section
+        character_label = Label(
+            self.width // 2 - 100,
+            140,
+            "Character",
             text_color=(255, 255, 255),
-            font_size=20,
+            font_size=24,
         )
+
+        # Create character selector (moved higher)
+        self.character_selector = CharacterSelector(
+            self.width // 2 - 150,
+            180,
+            300,
+            180,
+            on_character_changed=self._on_character_changed
+        )
+
+        # Set current character from preferences
+        current_character = self.preferences.get_character_type()
+        self.character_selector.set_selected_character(current_character)
 
         back_button = Button(
             self.width // 2 - 125,
@@ -291,7 +311,7 @@ class MainScreenUI:
 
         self.components[ScreenState.SETTINGS] = [
             title_label,
-            settings_label,
+            character_label,
             back_button,
         ]
 
@@ -302,7 +322,7 @@ class MainScreenUI:
         self.status_label.visible = True
 
     def _check_login_status(self):
-        # Debug: Check for web token file
+        # Debug: for web token file
         web_token_path = os.path.join(os.path.expanduser("~"), ".digi_office_web_token")
         print(f"Checking for web token at: {web_token_path}")
         print(f"Web token file exists: {os.path.exists(web_token_path)}")
@@ -334,6 +354,15 @@ class MainScreenUI:
         else:
             self._change_state(ScreenState.LOGIN)
 
+    def _on_character_changed(self, character_type):
+        """Handle character selection change"""
+        self.preferences.set_character_type(character_type)
+        print(f"Character changed to: {character_type}")
+
+    def get_selected_character(self):
+        """Get the currently selected character type"""
+        return self.preferences.get_character_type()
+
     def _change_state(self, new_state):
         self.state = new_state
 
@@ -357,7 +386,16 @@ class MainScreenUI:
         for component in self.components[self.state]:
             component.draw(self.screen)
 
+        # Draw character selector if on settings screen
+        if self.state == ScreenState.SETTINGS and self.character_selector:
+            self.character_selector.draw(self.screen)
+
     def handle_event(self, event):
+        # Handle character selector events on settings screen
+        if self.state == ScreenState.SETTINGS and self.character_selector:
+            if self.character_selector.handle_event(event):
+                return
+
         for component in self.components[self.state]:
             if hasattr(component, "handle_event"):
                 if component.handle_event(event):

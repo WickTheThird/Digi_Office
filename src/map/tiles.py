@@ -4,93 +4,105 @@ import os
 class TileSystem:
     def __init__(self):
         res_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "..", "res")
-        self.sprite_sheet = pygame.image.load(os.path.join(res_path, "PixelOfficeAssets.png"))
+        self.tiles_path = os.path.join(res_path, "tiles")
 
-        self.tile_definitions = {
-            # Sky/Background
-            "sky": (0, 0, 256, 48),
+        # Map tile names to their corresponding files
+        self.tile_file_mapping = {
+            # Characters
+            "boy_brown_red": "char_1.png",
+            "boy_black_glasses": "char_2.png",
+            "boy_brown_dark": "char_3.png",
+            "girl_red_jacket": "char_4.png",
+            "girl_black_jacket": "char_5.png",
 
-            # Chairs (16x32 each)
-            "chair_blue": (0, 48, 16, 80),
-            "chair_orange": (16, 48, 32, 80),
-            "chair_green": (32, 48, 48, 80),
-            "chair_purple": (48, 48, 64, 80),
+            # Chairs
+            "chair_blue": "chair_blue_pr.png",
+            "chair_orange": "chair_red_pr.png",
+            "chair_green": "chair_green_pr.png",
+            "chair_purple": "chair_gray_pr.png",
+            "chair_white": "chair_white_pr.png",
+            "chair_yellow": "chair_yellow_pr.png",
 
-            # Sofas (32x32 each)
-            "sofa_orange_left": (64, 48, 96, 80),
-            "sofa_orange_right": (96, 48, 128, 80),
+            # Desks
+            "desk_left": "desk_pl.png",
+            "desk_right": "desk_pr.png",
+            "desk_wall": "desk_wall.png",
+            "long_desk_big": "long_desk_big.png",
+            "long_desk_small": "long_desk_small.png",
 
-            # Desks/Cabinets (32x32 each)
-            "desk_left": (128, 48, 160, 80),
-            "desk_right": (160, 48, 192, 80),
+            # Sofas
+            "sofa_blue": "sofa_blue.png",
+            "sofa_green": "sofa_green.png",
+            "sofa_orange": "sofa_orange.png",
+            "sofa_white": "sofa_white.png",
 
-            # Large Cabinets (32x48 each)
-            "cabinet_blue_left": (0, 80, 32, 128),
-            "cabinet_blue_right": (32, 80, 64, 128),
+            # Office equipment
+            "printer": "printer.png",
+            "monitor_left": "monitor_pl.png",
+            "keyboard": "keyboard.png",
+            "mouse": "mouse.png",
+            "old_computer": "old_computer.png",
+            "office_separator": "office_separator.png",
+            "water_fountain": "water_fountain.png",
+            "coffee_machine": "coffe_machine.png",
+            "vending_machine": "vending_machine.png",
+            "fridge": "fridge.png",
 
-            # More Sofas (32x48 each)
-            "sofa_gray": (64, 80, 96, 128),
-            "sofa_green_large": (96, 80, 128, 128),
+            # Small items
+            "mug_coffee": "mig.png",
+            "calendar": "calendar.png",
+            "clock": "clock.png",
+            "single_document": "single_document.png",
+            "stack_of_documents": "stack_of_documents.png",
+            "page_horizontal": "page_horizontal.png",
 
-            # Office Equipment (32x48 each)
-            "printer": (128, 80, 160, 128),
-            "divider": (160, 80, 192, 128),
+            # Books and notes
+            "blue_book": "blue_book.png",
+            "green_book": "green_book.png",
+            "red_book": "red_book.png",
+            "book_shelf": "book_shelf.png",
+            "green_sticky_note": "green_sticky_note.png",
+            "red_sticky_note": "red_sticky_note.png",
+            "yellow_sticky_note": "yellow_sticky_note.png",
 
-            # Characters (16x32 each)
-            "boy_brown_red": (0, 128, 16, 160),
-            "boy_black_glasses": (16, 128, 32, 160),
-            "boy_brown_dark": (32, 128, 48, 160),
-            "girl_red_jacket": (48, 128, 64, 160),
-            "girl_black_jacket": (64, 128, 80, 160),
+            # Bins
+            "bin_blue": "blue_bin.png",
+            "bin_green": "green_bin.png",
+            "bin_red": "red_bin.png",
 
-            # Animals (32x32 each)
-            "cat_black": (80, 128, 112, 160),
-            "dog_corgi": (112, 128, 144, 160),
+            # Flags
+            "flag_usa": "us_flag.png",
+            "flag_uk": "british_flag.png",
+            "flag_india": "indian_flag.png",
 
-            # Doors/Windows
-            "door_left": (144, 128, 160, 160),
-            "door_right": (160, 128, 176, 160),
-            "window_tall": (176, 128, 192, 160),
+            # Decorative
+            "small_blue_painting": "small_blue_painting.png",
+            "small_red_painting": "small_red_painting.png",
+            "sunset_painting": "sunset_painting.png",
+            "planted_small_tree": "planted_small_tree.png",
 
-            # Large Sofas (32x32 each)
-            "sofa_blue": (128, 128, 160, 160),
-            "sofa_green_bottom": (160, 128, 192, 160),
+            # Animals
+            "cat_black": "cat.png",
+            "dog_corgi": "dog.png",
 
-            # Small Items (16x16 each)
-            "mug_coffee": (192, 48, 208, 64),
-            "mug_tea": (208, 48, 224, 64),
-            "flag_usa": (192, 64, 208, 80),
-            "flag_uk": (208, 64, 224, 80),
-            "flag_france": (192, 80, 208, 96),
-            "flag_japan": (208, 80, 224, 96),
-            "clock": (192, 96, 208, 112),
-            "calendar": (208, 96, 224, 112),
-            "paper_stack": (192, 112, 208, 128),
-            "notice_board": (208, 112, 224, 128),
-
-            # Digital Clock
-            "digital_clock": (192, 128, 224, 144),
-
-            # Bins (16x16 each)
-            "bin_blue": (192, 144, 208, 160),
-            "bin_red": (208, 144, 224, 160),
-            "bin_green": (224, 144, 240, 160),
-            "bin_purple": (240, 144, 256, 160),
-
-            # Vending Machines (32x48 each)
-            "vending_drinks": (224, 80, 256, 128),
-            "vending_snacks": (224, 32, 256, 80),  # Adjusted based on visual
+            # Environment
+            "sky": "sky_w_clouds.png",
+            "floor": "floor.png",
+            "wall": "wall.png",
+            "window": "window.png",
+            "window_w_calendar": "window_w_calendar.png"
         }
 
-        # Cache for extracted tiles
+        # Cache for loaded tiles
         self.tile_cache = {}
 
         # Collision properties for each tile type
         self.collision_tiles = {
-            "desk_left", "desk_right", "cabinet_blue_left", "cabinet_blue_right",
-            "sofa_orange_left", "sofa_orange_right", "sofa_gray", "sofa_green_large",
-            "sofa_blue", "sofa_green_bottom", "printer", "divider", "vending_drinks",
-            "vending_snacks", "chair_blue", "chair_orange", "chair_green", "chair_purple"
+            "desk_left", "desk_right", "desk_wall", "long_desk_big", "long_desk_small",
+            "sofa_blue", "sofa_green", "sofa_orange", "sofa_white",
+            "printer", "monitor_left", "old_computer", "office_separator", "water_fountain",
+            "coffee_machine", "vending_machine", "fridge", "book_shelf",
+            "chair_blue", "chair_orange", "chair_green", "chair_purple", "chair_white", "chair_yellow"
         }
 
         # Spawn-safe tiles (where characters can walk/spawn)
@@ -99,30 +111,38 @@ class TileSystem:
         }
 
     def get_tile(self, tile_name, scale=1):
-        """Extract and return a tile sprite from the sheet"""
-        if tile_name not in self.tile_definitions:
+        """Load and return a tile sprite from individual files"""
+        if tile_name not in self.tile_file_mapping:
             return None
 
         cache_key = f"{tile_name}_{scale}"
         if cache_key in self.tile_cache:
             return self.tile_cache[cache_key]
 
-        # Extract tile from sprite sheet
-        x, y, x2, y2 = self.tile_definitions[tile_name]
-        width = x2 - x
-        height = y2 - y
+        try:
+            # Load tile from individual file
+            tile_file = self.tile_file_mapping[tile_name]
+            tile_path = os.path.join(self.tiles_path, tile_file)
 
-        tile_surface = pygame.Surface((width, height), pygame.SRCALPHA)
-        tile_surface.blit(self.sprite_sheet, (0, 0), (x, y, width, height))
+            if not os.path.exists(tile_path):
+                print(f"Warning: Tile file not found: {tile_path}")
+                return None
 
-        # Scale if needed
-        if scale != 1:
-            new_width = int(width * scale)
-            new_height = int(height * scale)
-            tile_surface = pygame.transform.scale(tile_surface, (new_width, new_height))
+            tile_surface = pygame.image.load(tile_path).convert_alpha()
 
-        self.tile_cache[cache_key] = tile_surface
-        return tile_surface
+            # Scale if needed
+            if scale != 1:
+                original_size = tile_surface.get_size()
+                new_width = int(original_size[0] * scale)
+                new_height = int(original_size[1] * scale)
+                tile_surface = pygame.transform.scale(tile_surface, (new_width, new_height))
+
+            self.tile_cache[cache_key] = tile_surface
+            return tile_surface
+
+        except Exception as e:
+            print(f"Error loading tile {tile_name} from {tile_file}: {e}")
+            return None
 
     def is_collision_tile(self, tile_name):
         """Check if a tile should cause collision"""
@@ -133,15 +153,13 @@ class TileSystem:
         return tile_name in self.walkable_tiles or tile_name is None
 
     def get_tile_size(self, tile_name, scale=1):
-        """Get the size of a tile"""
-        if tile_name not in self.tile_definitions:
-            return (32, 32)  # Default size
-
-        x, y, x2, y2 = self.tile_definitions[tile_name]
-        width = int((x2 - x) * scale)
-        height = int((y2 - y) * scale)
-        return (width, height)
+        """Get the size of a tile by loading it"""
+        tile = self.get_tile(tile_name, scale=1)
+        if tile:
+            width, height = tile.get_size()
+            return (int(width * scale), int(height * scale))
+        return (32, 32)  # Default size
 
     def get_all_tile_names(self):
         """Get list of all available tile names"""
-        return list(self.tile_definitions.keys())
+        return list(self.tile_file_mapping.keys())
