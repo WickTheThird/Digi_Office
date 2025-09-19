@@ -29,7 +29,7 @@ function createUser(username, name, plainPass) {
 
   } catch (err) {
 
-    if (err.code == "SQLITE_CONSTRANT_UNIQUE") {
+    if (err.code == "SQLITE_CONSTRAINT_UNIQUE") {
       return {
         success: false,
         errorCode: "USERNAME_TAKEN",

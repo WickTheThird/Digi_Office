@@ -39,3 +39,29 @@ ENV/
 *.swp
 *.swo
 *~
+
+# === Authentication tokens (SECURITY) ===
+# Home directory tokens (stored in ~/ but ignore if copied here)
+.digi_office_token
+.digi_office_key
+.digi_office_web_token
+
+# Local auth files
+auth_tokens/
+session_data/
+user_credentials/
+.env.local
+.env.production
+*.pem
+*.p12
+*.key
+*.crt
+*.cert
+
+# Temporary auth files
+temp_token*
+session_*
+auth_cache*
+
+# Project-specific files to ignore
+UI_README.md

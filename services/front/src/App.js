@@ -200,28 +200,38 @@ const AuthForm = () => {
 
   const validateStep = () => {
     const newErrors = {};
-    
-    if (currentStep === 0) {
+
+    if (isLogin) {
+      // Login validation - only username and password required
       if (!formData.username) newErrors.username = 'Username is required';
       if (!formData.password) newErrors.password = 'Password is required';
-      if (!isLogin && formData.password && formData.password.length < 6) 
-        newErrors.password = 'Password must be at least 6 characters';
+    } else {
+      // Signup validation
+      if (currentStep === 0) {
+        if (!formData.username) newErrors.username = 'Username is required';
+        if (!formData.password) newErrors.password = 'Password is required';
+        if (formData.password && formData.password.length < 6)
+          newErrors.password = 'Password must be at least 6 characters';
+      }
+
+      if (currentStep === 1) {
+        if (!formData.name) newErrors.name = 'Name is required';
+        if (!formData.confirmPassword) newErrors.confirmPassword = 'Please confirm your password';
+        if (formData.confirmPassword !== formData.password)
+          newErrors.confirmPassword = 'Passwords do not match';
+      }
     }
-    
-    if (currentStep === 1 && !isLogin) {
-      if (!formData.name) newErrors.name = 'Name is required';
-      if (!formData.confirmPassword) newErrors.confirmPassword = 'Please confirm your password';
-      if (formData.confirmPassword !== formData.password) 
-        newErrors.confirmPassword = 'Passwords do not match';
-    }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const nextStep = () => {
     if (validateStep()) {
-      if (currentStep < steps.length - 1) {
+      if (isLogin) {
+        // For login, go directly to submit
+        handleSubmit();
+      } else if (currentStep < steps.length - 1) {
         setCurrentStep(currentStep + 1);
       } else {
         handleSubmit();
@@ -260,8 +270,16 @@ const AuthForm = () => {
 
         if (response.ok) {
           if (isLogin) {
-            setSubmitSuccess('Login successful! Redirecting...');
+            setSubmitSuccess('Login successful! You can now return to the Digital Office app.');
             localStorage.setItem('user', JSON.stringify(data.user));
+
+            // Save token for Python app
+            const userToken = JSON.stringify(data.user);
+            fetch('http://localhost:3001/save-token', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ token: userToken })
+            }).catch(err => console.log('Failed to save token for desktop app:', err));
           } else {
             setSubmitSuccess('Account created successfully! You can now log in.');
             setTimeout(() => {
@@ -317,11 +335,11 @@ const AuthForm = () => {
     if (submitSuccess) {
       return (
         <div style={{ textAlign: 'center', padding: '20px' }}>
-          <div style={{ 
+          <div style={{
             fontFamily: 'IBM Plex Mono, monospace',
             fontSize: '18px',
             marginBottom: '20px',
-            color: '#00ff00' 
+            color: '#00ff00'
           }}>
             {submitSuccess}
           </div>
@@ -337,7 +355,35 @@ const AuthForm = () => {
         </div>
       );
     }
-    
+
+    // For login, always show step 0 (username/password)
+    if (isLogin) {
+      return (
+        <>
+          <GlowInput
+            type="text"
+            label="Username"
+            value={formData.username}
+            onChange={(value) => handleChange('username', value)}
+            error={errors.username}
+          />
+          <GlowInput
+            type="password"
+            label="Password"
+            value={formData.password}
+            onChange={(value) => handleChange('password', value)}
+            error={errors.password}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
+            <GlowButton onClick={nextStep}>
+              Login
+            </GlowButton>
+          </div>
+        </>
+      );
+    }
+
+    // For signup, use the step system
     switch (currentStep) {
       case 0:
         return (
@@ -461,10 +507,10 @@ const AuthForm = () => {
         {isLogin ? 'Welcome Back' : 'Create Account'}
       </h1>
       
-      {!isLogin && (
-        <StepIndicator 
-          steps={steps} 
-          currentStep={currentStep} 
+      {!isLogin && !submitSuccess && (
+        <StepIndicator
+          steps={steps}
+          currentStep={currentStep}
         />
       )}
       

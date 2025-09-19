@@ -30,8 +30,8 @@ class MainScreenUI:
 
         # Load background
         self.background_path = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
-            "Digi_Office/res",
+            os.path.dirname(os.path.dirname(__file__)),
+            "res",
             "main_page.png",
         )
         self.background = pygame.image.load(self.background_path)
@@ -61,45 +61,31 @@ class MainScreenUI:
             font_size=40,
         )
 
-        username_label = Label(
-            self.width // 2 - 125,
+        info_label = Label(
+            self.width // 2 - 200,
             200,
-            "Username:",
+            "Please log in through the web interface",
             text_color=(255, 255, 255),
             font_size=20,
         )
-        username_input = TextArea(
-            self.width // 2 - 125, 230, 250, 40, placeholder="Enter username"
-        )
 
-        password_label = Label(
+        web_login_button = Button(
             self.width // 2 - 125,
-            290,
-            "Password:",
-            text_color=(255, 255, 255),
-            font_size=20,
-        )
-        password_input = TextArea(
-            self.width // 2 - 125, 320, 250, 40, placeholder="Enter password"
-        )
-
-        login_button = Button(
-            self.width // 2 - 125,
-            390,
+            280,
             250,
-            50,
-            "Login",
+            60,
+            "Open Web Login",
             color=(0, 100, 200),
             hover_color=(0, 130, 230),
-            action=lambda: self._handle_login(username_input.text, password_input.text),
+            action=self._open_web_login,
         )
 
-        signup_button = Button(
+        web_signup_button = Button(
             self.width // 2 - 125,
-            460,
+            360,
             250,
-            50,
-            "Sign Up",
+            60,
+            "Open Web Sign Up",
             color=(0, 150, 100),
             hover_color=(0, 180, 120),
             action=self._open_signup_page,
@@ -107,7 +93,7 @@ class MainScreenUI:
 
         settings_button = Button(
             self.width // 2 - 125,
-            530,
+            440,
             250,
             50,
             "Settings",
@@ -116,26 +102,34 @@ class MainScreenUI:
             action=lambda: self._change_state(ScreenState.SETTINGS),
         )
 
-        error_label = Label(
-            self.width // 2 - 125, 600, "", text_color=(255, 100, 100), font_size=18
+        # Check for existing token periodically
+        check_token_button = Button(
+            self.width // 2 - 125,
+            520,
+            250,
+            50,
+            "Check Login Status",
+            color=(100, 100, 200),
+            hover_color=(130, 130, 230),
+            action=self._check_login_status,
         )
-        error_label.visible = False
+
+        status_label = Label(
+            self.width // 2 - 150, 600, "", text_color=(255, 200, 100), font_size=16
+        )
+        status_label.visible = False
 
         self.components[ScreenState.LOGIN] = [
             title_label,
-            username_label,
-            username_input,
-            password_label,
-            password_input,
-            login_button,
-            signup_button,
+            info_label,
+            web_login_button,
+            web_signup_button,
             settings_button,
-            error_label,
+            check_token_button,
+            status_label,
         ]
 
-        self.username_input = username_input
-        self.password_input = password_input
-        self.error_label = error_label
+        self.status_label = status_label
 
     def _init_main_menu(self):
         user_info = self.auth.get_user_info()
@@ -301,15 +295,27 @@ class MainScreenUI:
             back_button,
         ]
 
-    def _handle_login(self, username, password):
-        success, message = self.auth.login(username, password)
+    def _open_web_login(self):
+        print("Opening web login page in web browser...")
+        webbrowser.open("http://localhost:3000/")
+        self.status_label.update_text("Web login opened. Complete login and click 'Check Login Status'.")
+        self.status_label.visible = True
 
-        if success:
+    def _check_login_status(self):
+        # Debug: Check for web token file
+        web_token_path = os.path.join(os.path.expanduser("~"), ".digi_office_web_token")
+        print(f"Checking for web token at: {web_token_path}")
+        print(f"Web token file exists: {os.path.exists(web_token_path)}")
+
+        if self.auth.has_token():
+            user_info = self.auth.get_user_info()
+            print(f"Token found! User: {user_info}")
             self._change_state(ScreenState.MAIN_MENU)
             self._init_main_menu()
         else:
-            self.error_label.update_text(message)
-            self.error_label.visible = True
+            print("No token found")
+            self.status_label.update_text("No login detected. Please complete web login first.")
+            self.status_label.visible = True
 
     def _handle_logout(self):
         self.auth.clear_token()
@@ -317,7 +323,7 @@ class MainScreenUI:
 
     def _open_signup_page(self):
         print("Opening signup page in web browser...")
-        webbrowser.open("http://localhost:3000/signup")
+        webbrowser.open("http://localhost:3000/")
 
     def _handle_rooms(self):
         print("Accessing rooms...")
