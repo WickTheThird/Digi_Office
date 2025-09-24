@@ -64,24 +64,11 @@ app.post("/web-login", (req, res) => {
     `);
   }
 
-  // Store token in user's local storage via script
-  const userToken = JSON.stringify({ id: user.id, username: user.username, name: user.name });
-  res.send(`
-    <html><body>
-      <h2>Login Successful!</h2>
-      <p>Welcome, ${user.name}!</p>
-      <p>You can now close this window and return to the Digital Office application.</p>
-      <p>Click "Check Login Status" in the application to continue.</p>
-      <script>
-        // Save token to a file that the Python app can read
-        fetch('/save-token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: '${userToken}' })
-        });
-      </script>
-    </body></html>
-  `);
+  // Return success response - let the frontend handle token storage
+  return res.status(200).json({
+    message: "Login successful",
+    user: { id: user.id, username: user.username, name: user.name }
+  });
 });
 
 // Handle web signup
@@ -166,26 +153,41 @@ app.post("/login", (req, res) => {
   });
 });
 
+// === TOKEN BRIDGE ENDPOINTS ===
+// These endpoints bridge the gap between React localStorage and Python client
 
-// Save token for Python app
-app.post("/save-token", (req, res) => {
+let currentToken = null; // Simple in-memory storage for current session token
+
+// POST /api/store-token - Store token from React frontend
+app.post("/api/store-token", (req, res) => {
   const { token } = req.body;
-  const fs = require('fs');
-  const os = require('os');
-  const tokenFile = path.join(os.homedir(), '.digi_office_web_token');
-
-  console.log('[Server] /save-token endpoint called');
-  console.log('[Server] Token to save:', token ? token.substring(0, 50) + '...' : 'undefined');
-  console.log('[Server] Token file path:', tokenFile);
-
-  try {
-    fs.writeFileSync(tokenFile, token);
-    console.log('[Server] Token saved successfully');
-    res.json({ success: true });
-  } catch (error) {
-    console.log('[Server] Error saving token:', error.message);
-    res.status(500).json({ error: 'Failed to save token' });
+  if (!token) {
+    return res.status(400).json({ error: 'Token required' });
   }
+
+  currentToken = token;
+  console.log('[Token Bridge] Token stored for Python client access');
+  res.json({ success: true, message: 'Token stored successfully' });
+});
+
+// GET /api/get-token - Get current token for Python client
+app.get("/api/get-token", (req, res) => {
+  if (!currentToken) {
+    return res.status(404).json({
+      token: null,
+      raw_token: null,
+      timestamp: new Date().toISOString(),
+      success: false,
+      message: 'No active token found'
+    });
+  }
+
+  res.json({
+    token: typeof currentToken === 'string' ? JSON.parse(currentToken) : currentToken,
+    raw_token: currentToken,
+    timestamp: new Date().toISOString(),
+    success: true
+  });
 });
 
 // === ROOM MANAGEMENT ENDPOINTS ===

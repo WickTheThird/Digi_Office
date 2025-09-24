@@ -173,10 +173,18 @@ class RoomManager {
       ]
     };
 
-    const office_room = new Room('office', 'Digital Office', office_map_data);
-    this.rooms.set('office', office_room);
+    const office_room = new Room('general-office', 'General Office', office_map_data);
+    this.rooms.set('general-office', office_room);
 
-    console.log('[RoomManager] Default office room created');
+    console.log('[RoomManager] General Office room created and will always be available');
+  }
+
+  ensureGeneralOfficeExists() {
+    // Ensure general office always exists (in case it gets accidentally removed)
+    if (!this.rooms.has('general-office')) {
+      console.log('[RoomManager] General Office missing - recreating...');
+      this.createOfficeRoom();
+    }
   }
 
   joinRoom(roomId, playerId, playerData) {
@@ -233,6 +241,9 @@ class RoomManager {
   }
 
   getAllRooms() {
+    // Ensure general office always exists
+    this.ensureGeneralOfficeExists();
+
     return Array.from(this.rooms.values()).map(room => ({
       id: room.id,
       name: room.name,

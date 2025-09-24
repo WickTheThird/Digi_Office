@@ -1,119 +1,123 @@
 import json
 import os
+from pathlib import Path
+from typing import Optional, Tuple
 
 import requests
 from cryptography.fernet import Fernet
 
 
+DEFAULT_SERVER_URL = "http://localhost:3001"
+TOKEN_FILENAME = ".digi_office_token"
+KEY_FILENAME = ".digi_office_key"
+
+
 class Auth:
-    def __init__(self, server_url="http://localhost:3000"):
+    """Handle authentication, token encryption, and persistence."""
+
+    def __init__(self, server_url: str = DEFAULT_SERVER_URL) -> None:
         self.server_url = server_url
-        self.token_file = os.path.join(os.path.expanduser("~"), ".digi_office_token")
-        self.key_file = os.path.join(os.path.expanduser("~"), ".digi_office_key")
+        home = Path.home()
+        self.token_file = home / TOKEN_FILENAME
+        self.key_file = home / KEY_FILENAME
         self._init_encryption()
 
-    def _init_encryption(self):
-        """Initialize encryption key or load existing one"""
-        if os.path.exists(self.key_file):
-            with open(self.key_file, "rb") as f:
-                self.key = f.read()
+    def _init_encryption(self) -> None:
+        """Initialize or load encryption key."""
+        if self.key_file.exists():
+            self.key = self.key_file.read_bytes()
         else:
             self.key = Fernet.generate_key()
-            with open(self.key_file, "wb") as f:
-                f.write(self.key)
+            self.key_file.write_bytes(self.key)
 
         self.cipher = Fernet(self.key)
 
-    def save_token(self, token):
-        """Encrypt and save token to file"""
-        encrypted_token = self.cipher.encrypt(token.encode())
-        with open(self.token_file, "wb") as f:
-            f.write(encrypted_token)
+    def save_token(self, token: str) -> None:
+        """Encrypt and save a token to file."""
+        encrypted = self.cipher.encrypt(token.encode())
+        self.token_file.write_bytes(encrypted)
 
-    def get_token(self):
-        """Get token if exists and valid"""
-        # First check for web token (from existing frontend)
-        web_token_file = os.path.join(os.path.expanduser("~"), ".digi_office_web_token")
-        print(f"[Auth] Checking web token file: {web_token_file}")
-        print(f"[Auth] Web token file exists: {os.path.exists(web_token_file)}")
-
-        if os.path.exists(web_token_file):
-            try:
-                with open(web_token_file, "r") as f:
-                    token = f.read().strip()
-                print(f"[Auth] Read web token: {token[:50]}..." if len(token) > 50 else f"[Auth] Read web token: {token}")
-
-                # Save it as encrypted token for future use
-                if token:
-                    print("[Auth] Saving web token to encrypted storage")
-                    self.save_token(token)
-                    os.remove(web_token_file)  # Clean up web token file
-                    print("[Auth] Web token saved and cleaned up")
-                    return token
-            except Exception as e:
-                print(f"[Auth] Error reading web token: {e}")
-
-        # Then check for encrypted token
+    def get_token(self) -> Optional[str]:
+        """Retrieve and decrypt a saved token if available."""
         print(f"[Auth] Checking encrypted token file: {self.token_file}")
-        print(f"[Auth] Encrypted token file exists: {os.path.exists(self.token_file)}")
-
-        if not os.path.exists(self.token_file):
+        if not self.token_file.exists():
             print("[Auth] No encrypted token file found")
             return None
 
         try:
-            with open(self.token_file, "rb") as f:
-                encrypted_token = f.read()
-
-            decrypted_token = self.cipher.decrypt(encrypted_token)
-            token = decrypted_token.decode()
-            print(f"[Auth] Decrypted token: {token[:50]}..." if len(token) > 50 else f"[Auth] Decrypted token: {token}")
-            return token
-        except Exception as e:
-            print(f"[Auth] Error decrypting token: {e}")
+            encrypted = self.token_file.read_bytes()
+            decrypted = self.cipher.decrypt(encrypted).decode()
+            preview = f"{decrypted[:50]}..." if len(decrypted) > 50 else decrypted
+            print(f"[Auth] Decrypted token: {preview}")
+            return decrypted
+        except Exception as exc:
+            print(f"[Auth] Error decrypting token: {exc}")
             return None
 
-    def has_token(self):
-        """Check if user has a valid token"""
+    def fetch_browser_token(self) -> Optional[str]:
+        """Fetch token from the backend token bridge endpoint."""
+        url = f"{self.server_url}/api/get-token"
+        print(f"[Auth] Fetching token from backend: {url}")
+
+        try:
+            response = requests.get(url, timeout=10)
+            if response.status_code != 200:
+                print(f"[Auth] Backend returned: {response.status_code}")
+                return None
+
+            data = response.json()
+            token = data.get("raw_token")
+
+            if token and data.get("success"):
+                preview = f"{token[:50]}..." if len(token) > 50 else token
+                print(f"[Auth] Found backend token: {preview}")
+                self.save_token(token)
+                return token
+
+            print("[Auth] No token found on backend")
+            return None
+
+        except (requests.RequestException, json.JSONDecodeError) as exc:
+            print(f"[Auth] Failed to fetch backend token: {exc}")
+            return None
+
+    def has_token(self) -> bool:
+        """Return True if a valid token exists."""
         return self.get_token() is not None
 
-    def clear_token(self):
-        """Remove the token file"""
-        if os.path.exists(self.token_file):
-            os.remove(self.token_file)
+    def clear_token(self) -> None:
+        """Delete the saved token file if it exists."""
+        if self.token_file.exists():
+            self.token_file.unlink()
 
-    def login(self, username, password):
-        """Authenticate user with server"""
+    def login(self, username: str, password: str) -> Tuple[bool, str]:
+        """Authenticate user with the backend server."""
+        url = f"{self.server_url}/login"
         try:
-            response = requests.post(
-                f"{self.server_url}/login",
-                json={"username": username, "password": password},
-            )
-
+            response = requests.post(url, json={"username": username, "password": password})
             if response.status_code == 200:
                 data = response.json()
                 self.save_token(json.dumps(data["user"]))
                 return True, "Login successful"
-            else:
-                return False, response.json().get("error", "Login failed")
-        except Exception as e:
-            return False, f"Connection error: {str(e)}"
+            return False, response.json().get("error", "Login failed")
+        except Exception as exc:
+            return False, f"Connection error: {exc}"
 
-    def register_external_token(self, token):
-        """Register token received from external signup process"""
+    def register_external_token(self, token: str) -> Tuple[bool, str]:
+        """Register a token obtained from an external signup process."""
         try:
             self.save_token(token)
             return True, "Token registered successfully"
-        except Exception as e:
-            return False, f"Failed to register token: {str(e)}"
+        except Exception as exc:
+            return False, f"Failed to register token: {exc}"
 
-    def get_user_info(self):
-        """Get user info from the token"""
+    def get_user_info(self) -> Optional[dict]:
+        """Return user info decoded from the saved token, if possible."""
         token = self.get_token()
         if not token:
             return None
 
         try:
             return json.loads(token)
-        except:
+        except json.JSONDecodeError:
             return None

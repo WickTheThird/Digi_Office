@@ -345,18 +345,28 @@ class MainScreenUI:
         self.status_label.visible = True
 
     def _check_login_status(self):
-        # Debug: for web token file
-        web_token_path = os.path.join(os.path.expanduser("~"), ".digi_office_web_token")
-        print(f"Checking for web token at: {web_token_path}")
-        print(f"Web token file exists: {os.path.exists(web_token_path)}")
+        print("Checking for authentication token...")
 
+        # First check existing token
         if self.auth.has_token():
             user_info = self.auth.get_user_info()
             print(f"Token found! User: {user_info}")
             self._change_state(ScreenState.MAIN_MENU)
             self._init_main_menu()
+            return
+
+        # Try to fetch token from browser localStorage
+        print("No local token found, checking browser...")
+        browser_token = self.auth.fetch_browser_token()
+
+        if browser_token:
+            user_info = self.auth.get_user_info()
+            print(f"Browser token retrieved! User: {user_info}")
+            self.status_label.update_text("Login detected from browser! Redirecting...")
+            self.status_label.visible = True
+            pygame.time.set_timer(pygame.USEREVENT + 1, 1500)  # 1.5 second delay
         else:
-            print("No token found")
+            print("No token found in browser")
             self.status_label.update_text("No login detected. Please complete web login first.")
             self.status_label.visible = True
 
